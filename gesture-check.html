@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>手势自检 · palm-breaker 内测</title>
+    <meta name="description" content="palm-breaker 摄像头手势自检：握拳蓄力、张手发射，实时查看 pose / heldMs / pinch。" />
+    <link rel="stylesheet" href="/src/gesture-check/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand"><b>手势自检</b><span class="sub">palm-breaker 摄像头内测</span></div>
+      <div class="notice">视频永不出设备。</div>
+      <div class="status">当前输入：<span id="mode" class="mode">键鼠</span></div>
+    </header>
+
+    <main>
+      <section class="stage" id="stage">
+        <video id="cam" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+
+        <div id="start" class="start">
+          <h1>握拳蓄力 · 张手发射</h1>
+          <p>先开启摄像头，再把手伸进画面中央。屏幕中央的石块：握拳蓄力、张手打碎它。</p>
+          <div class="row">
+            <button id="b-start" class="primary">开启摄像头</button>
+            <button id="b-kbm" class="ghost">用键鼠试玩</button>
+          </div>
+          <p id="start-err" class="err"></p>
+          <p class="hint">键鼠兜底：鼠标移动瞄准，按住左键（或空格）蓄力，松开发射。</p>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <h2>实时遥测</h2>
+        <dl class="tele">
+          <dt>pose</dt><dd id="v-pose">—</dd>
+          <dt>confidence</dt><dd id="v-conf">—</dd>
+          <dt>heldMs</dt><dd id="v-held">—</dd>
+          <dt>pinch</dt><dd id="v-pinch">—</dd>
+          <dt>fps</dt><dd id="v-fps">—</dd>
+          <dt>facing</dt><dd id="v-facing">—</dd>
+          <dt>back 分</dt><dd id="v-back">—</dd>
+          <dt>open 分</dt><dd id="v-open">—</dd>
+          <dt>每只手 handedness</dt><dd id="v-handedness">—</dd>
+          <dt>每只手 pose / 得分</dt><dd id="v-two-pose">—</dd>
+          <dt>isTwoFingers</dt><dd id="v-two-fingers">—</dd>
+          <dt>双指方向值</dt><dd id="v-direction">—</dd>
+        </dl>
+
+        <h2>蓄力 / 发射日志（仅 fist → open）</h2>
+        <ul id="log" class="log"></ul>
+        <p class="legend">
+          “蓄力”是本页逐帧累计的握拳时长；“引擎 heldMs”是松手瞬间引擎报告的 fist 保持时长。两者对照，可判断握拳/张手是否被正确识别、是否跟手。
+        </p>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/gesture-check/main.ts"></script>
+  </body>
+</html>

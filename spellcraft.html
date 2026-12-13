@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05070d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>结印之城 · Spellcraft</title>
+  <link rel="stylesheet" href="/src/spellcraft/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1026'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23f0ce8c' stroke-width='3'/%3E%3Cpath d='M32 12v40M12 32h40M20 20l24 24M44 20L20 44' stroke='%237fd4ff' stroke-width='2'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="topbar">视频不出设备：摄像头画面仅在本地用于手势识别，不会上传。无摄像头可用键鼠 / 触屏按钮模式。</div>
+  <div id="view"></div>
+  <canvas id="ceremony-canvas" aria-hidden="true"></canvas>
+  <div id="crosshair"></div>
+  <div id="aim-hint">目标过远</div>
+
+  <!-- 左上角小地图：点击展开全城地图 -->
+  <div id="minimap-wrap" title="小地图">
+    <canvas id="minimap" width="192" height="192"></canvas>
+    <span id="minimap-cap">地图</span>
+    <button id="map-open" type="button" data-i18n="map.open">全图</button>
+  </div>
+  <div id="map-panel" role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <div class="map-card">
+      <div class="map-head"><h2 id="map-title" data-i18n="map.title">城市总地图</h2><button id="map-close" type="button" aria-label="关闭">×</button></div>
+      <p id="map-location" class="map-location">当前：云枢中央商务区 · X 0 Z 0</p>
+      <canvas id="map-canvas" width="720" height="720"></canvas>
+      <p class="map-legend" data-i18n="map.legend">你 · 怪物 · 湖泊 · 郊区</p>
+      <div id="map-districts" class="map-districts"></div>
+      <p class="map-hint" data-i18n="map.hint">点击左上角小地图查看全城</p>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="chip"><span class="k" data-i18n="hud.pose">手型</span><span id="pose" class="v">未识别</span></div>
+    <div class="chip wide"><span class="k" data-i18n="hud.sequence">结印</span><span id="seq" class="v">待机</span></div>
+    <div class="chip"><span class="k" data-i18n="hud.mode">模式</span><span id="mode" class="v">未启动</span></div>
+    <div class="chip" id="conf-chip" style="display:none"><span class="k" data-i18n="hud.confidence">置信</span><span id="conf" class="v">—</span></div>
+    <div class="chip wide" id="ceremony-chip" style="display:none"><span class="k">彩蛋</span><span id="ceremony-state" class="v">—</span></div>
+    <button id="handbook-btn" type="button" title="打开手册（Tab）">手册</button>
+    <button id="tutorial-reopen" type="button" title="重新打开新手引导">引导</button>
+    <button class="settings-open" type="button">设置</button>
+  </div>
+
+  <div id="combat-hud">
+    <span id="clock">18:12</span><span id="weather">晴</span>
+    <span id="disaster-label" style="display:none;color:#ff8a5c;font-weight:700">灾难</span>
+    <span id="wave-label">第 1 波</span><span id="enemy-count">敌人 6</span><span id="defeat-count">净化 0</span>
+    <span id="district">云枢中央商务区</span>
+    <span id="profession-count">警 0 · 消 0 · 医 0</span>
+    <span id="coin-count">星币 0</span><span id="anima-count">Anima 0</span><span id="chapter-label">序章</span>
+  </div>
+  <section id="story-objective" aria-live="polite">
+    <div id="story-kicker">序章 · 1/7</div>
+    <h2 id="story-title">入城</h2>
+    <p id="story-goal"></p>
+    <div id="story-training-strip"></div>
+    <div id="story-progress"></div>
+    <button id="story-skip" type="button">跳过当前步（N）</button>
+  </section>
+  <div id="story-dialogue" aria-live="polite"><h3 id="story-speaker"></h3><div id="story-lines"></div></div>
+  <div id="shop-prompt">E · 交互</div>
+  <div id="shop-panel" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="shop-card">
+      <div class="shop-head"><div><span id="shop-district"></span><h2 id="shop-title">印具铺</h2></div><button id="shop-close" type="button" aria-label="关闭">×</button></div>
+      <p id="shop-balance"></p>
+      <label id="shop-target-wrap">凝神符目标 <select id="shop-target"><option value="frost">霜</option><option value="fire">焰</option><option value="life">生</option><option value="thunder">雷鸣</option><option value="whirl">风旋</option><option value="rockridge">岩脊</option></select></label>
+      <label id="repair-target-wrap">修复分区 <select id="repair-target"><option value="east">东区</option><option value="north">北区</option><option value="central">中央区</option></select></label>
+      <div id="shop-items"></div>
+      <h3 id="shop-inventory-title">已购物品</h3><div id="shop-inventory"></div>
+    </div>
+  </div>
+  <div id="tutorial-objective"></div>
+  <div id="attack-flash" aria-hidden="true"></div>
+
+  <!-- 结印远征：常驻信息贴边，只有战后选卡与终局才接管画面。 -->
+  <section id="run-hud" aria-label="结印远征">
+    <div id="run-stage"><div><span id="run-stage-name">枕星路口</span><small id="run-stage-subtitle">第一印</small></div><div id="run-journey"></div></div>
+    <div id="run-vitals">
+      <div class="run-vital-label"><span>守印人</span><b id="run-hp-text">100 / 100</b></div>
+      <div class="run-hp-track"><i id="run-hp-fill"></i></div>
+      <span id="run-shield"></span>
+    </div>
+    <div id="run-target"><div><span id="run-target-name">蚀影</span><b id="run-target-text"></b></div><div class="run-target-track"><i id="run-target-hp"></i></div></div>
+    <div id="run-notice" aria-live="polite"></div>
+    <div id="run-deck-status"><span id="run-piles">牌库 7 · 弃牌 0</span><span id="run-charge"></span></div>
+    <div id="run-hand" aria-label="手牌"></div>
+    <div id="run-energy"><span>灵息</span><div id="run-energy-pips"></div><b id="run-energy-text">3.0</b></div>
+    <div id="run-gesture-tip">数字键 / 点击普通出牌 · 完成对应结印 = 完美 ×1.5</div>
+  </section>
+  <div id="run-reward" role="dialog" aria-modal="true" aria-labelledby="run-reward-title">
+    <div class="run-reward-card"><span class="run-panel-kicker">街区已净化 · 生命 +10</span><h2 id="run-reward-title">选择一枚新的法典页</h2><p>它会加入牌组，并在接下来的战斗中被抽到。</p><div id="run-reward-cards"></div><small>点击卡牌，或按 1 / 2 / 3 选择</small></div>
+  </div>
+  <div id="run-end" role="dialog" aria-modal="true" aria-labelledby="run-end-title">
+    <div class="run-end-card"><span id="run-end-kicker" class="run-panel-kicker"></span><h2 id="run-end-title"></h2><div class="run-end-sigil" aria-hidden="true"></div><p id="run-end-stats"></p><button id="run-restart" type="button">重新远征</button></div>
+  </div>
+
+  <div id="shot-toolbar" aria-live="polite">
+    <span>典礼留念已生成</span>
+    <button id="shot-save" type="button">保存纪念照</button>
+    <button id="shot-close" type="button">不用了</button>
+  </div>
+
+  <!-- 手册：结印术式、手型说明与操作键位都收在这里，画面上只留三个状态条。 -->
+  <div id="moves" role="dialog" aria-label="手册">
+    <div class="mv-head"><span id="mv-pose">当前手型：未识别</span><span class="mv-fold">Tab 关闭</span></div>
+    <div id="mv-list"></div>
+    <div id="mv-refwrap">
+      <button id="mv-ref-toggle" type="button">手型说明（收起）</button>
+      <div id="mv-ref"></div>
+    </div>
+    <div id="help">
+      WASD 移动 / Shift 加速 / 空格跳跃 / V 切换视角 / 长按左 Alt 显示光标点 UI ·
+      单手术式均为两步：霜 食指→张手，焰 握拳→张手，生 张手→握拳，
+      雷鸣 竖拇指→张手，风旋 剪刀手→张手，岩脊 摇滚手→张手；双掌拍合放「震荡」，双拳拉开释放「跃空」 ·
+      腾空施法范围更大、持续更久 · 键鼠 1~8 施法，Enter 取消，Tab 手册，C 图鉴，ESC 暂停
+    </div>
+  </div>
+
+  <div id="cam-preview">
+    <video id="cam-video"></video>
+    <canvas id="hand-canvas" width="160" height="120"></canvas>
+    <div class="cap">镜像预览 · 骨骼</div>
+  </div>
+
+  <div id="menu">
+    <div class="menu-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="menu-card">
+      <div class="menu-eyebrow">SPELLCRAFT · THE LIVING CITY</div>
+      <h1 data-i18n="menu.title">结印之城</h1>
+      <p class="menu-subtitle" data-i18n="menu.subtitle">抬手结印，让每一张法典牌回应你的手。穿越五个街区，构筑只属于这一局的术式牌组。</p>
+      <div class="menu-actions">
+        <button id="expedition-btn" class="primary" type="button" data-i18n="menu.expedition">开始结印远征</button>
+        <button id="continue-btn" class="secondary" data-i18n="menu.continue">继续城市存档</button>
+        <button id="enter-btn" class="secondary" data-i18n="menu.newGame">城市自由模式</button>
+        <button id="tutorial-btn" class="secondary" data-i18n="menu.tutorial">教学关卡</button>
+        <button class="settings-open secondary" type="button" data-i18n="menu.settings">设置</button>
+        <button id="guide-open" class="ghost" type="button" data-i18n="menu.guide">操作指南</button>
+      </div>
+      <p id="menu-save-hint" class="muted">完成教学关卡后解锁存档</p>
+      <div class="menu-meta"><span>卡牌构筑</span><b>·</b><span>完美结印</span><b>·</b><span>五区远征</span></div>
+      <p class="muted" data-i18n="menu.privacy">摄像头画面仅在本机处理，不会上传。无摄像头也可使用键鼠或触屏按钮。</p>
+    </div>
+  </div>
+
+  <div id="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-card">
+      <div class="settings-head"><h2 id="settings-title" data-i18n="settings.title">游戏设置</h2><button id="settings-close" type="button" aria-label="关闭">×</button></div>
+      <div class="setting-row"><label for="setting-language" data-i18n="settings.language">语言 / Language</label><select id="setting-language"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select></div>
+      <div class="setting-row"><label for="setting-quality" data-i18n="settings.quality">画面质量</label><select id="setting-quality"><option value="auto" data-i18n="quality.auto">自动</option><option value="high" data-i18n="quality.high">高</option><option value="medium" data-i18n="quality.medium">中</option><option value="low" data-i18n="quality.low">低</option></select></div>
+      <div class="setting-row"><label for="setting-renderscale" data-i18n="settings.renderScale">分辨率</label><select id="setting-renderscale"><option value="auto" data-i18n="renderScale.auto">自适应</option><option value="1" data-i18n="renderScale.1">1 倍</option><option value="1.5" data-i18n="renderScale.1.5">1.5 倍</option><option value="2" data-i18n="renderScale.2">2 倍（2K/4K）</option></select></div>
+      <div class="setting-row"><label for="setting-fps" data-i18n="settings.fps">帧率上限</label><select id="setting-fps"><option value="0" data-i18n="fps.0">不设限</option><option value="30">30 FPS</option><option value="45">45 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option><option value="144">144 FPS</option><option value="165">165 FPS</option><option value="240">240 FPS</option></select></div>
+      <p class="setting-hint" data-i18n="fps.hint">高刷屏最高可选 240，选「不设限」则跟随显示器刷新率。</p>
+      <div class="setting-row range"><label for="setting-uiscale" data-i18n="settings.uiScale">界面缩放</label><input id="setting-uiscale" type="range" min="0.75" max="1.5" step="0.05" /><output id="uiscale-value">100%</output></div>
+      <div class="setting-row"><label for="setting-weather" data-i18n="settings.weather">天气</label><select id="setting-weather"><option value="auto" data-i18n="weather.auto">自然变化</option><option value="clear" data-i18n="weather.clear">晴</option><option value="cloudy" data-i18n="weather.cloudy">多云</option><option value="rain" data-i18n="weather.rain">雨</option><option value="storm" data-i18n="weather.storm">雷雨</option><option value="snow" data-i18n="weather.snow">雪</option><option value="fog" data-i18n="weather.fog">雾</option></select></div>
+      <div class="setting-row"><label for="setting-time" data-i18n="settings.time">时间</label><select id="setting-time"><option value="auto" data-i18n="time.auto">自然流逝</option><option value="dawn" data-i18n="time.dawn">黎明</option><option value="day" data-i18n="time.day">白天</option><option value="dusk" data-i18n="time.dusk">黄昏</option><option value="night" data-i18n="time.night">夜晚</option></select></div>
+      <div class="setting-row range"><label for="setting-enemies" data-i18n="settings.enemies">敌人数量</label><input id="setting-enemies" type="range" min="2" max="20" step="1" /><output id="enemies-value">6</output></div>
+      <div class="setting-row range"><label for="setting-citizens" data-i18n="settings.citizens">市民数量</label><input id="setting-citizens" type="range" min="4" max="26" step="1" /><output id="citizens-value">10</output></div>
+      <div class="setting-keyhead" data-i18n="settings.keys">按键绑定</div>
+      <div class="key-grid">
+        <div class="key-item"><span class="key-cap" data-i18n="key.forward">前进</span><button type="button" data-key-action="forward">W</button></div>
+        <div class="key-item"><span class="key-cap" data-i18n="key.back">后退</span><button type="button" data-key-action="back">S</button></div>
+        <div class="key-item"><span class="key-cap" data-i18n="key.left">左移</span><button type="button" data-key-action="left">A</button></div>
+        <div class="key-item"><span class="key-cap" data-i18n="key.right">右移</span><button type="button" data-key-action="right">D</button></div>
+        <div class="key-item"><span class="key-cap" data-i18n="key.jump">跳跃</span><button type="button" data-key-action="jump">Space</button></div>
+        <div class="key-item"><span class="key-cap" data-i18n="key.thirdPerson">第三人称</span><button type="button" data-key-action="thirdPerson">V</button></div>
+      </div>
+      <p class="setting-hint" data-i18n="settings.keyHint">点击按键格后按下新按键。</p>
+      <div class="setting-row range"><label for="setting-sensitivity" data-i18n="settings.sensitivity">视角灵敏度</label><input id="setting-sensitivity" type="range" min="0.4" max="2" step="0.1" /><output id="sensitivity-value">1.0×</output></div>
+      <label class="setting-toggle"><input id="setting-music" type="checkbox" /><span data-i18n="settings.music">自适应音乐</span></label>
+      <label class="setting-toggle"><input id="setting-sfx" type="checkbox" /><span data-i18n="settings.sfx">施法与环境音效</span></label>
+      <button id="settings-done" class="primary" type="button" data-i18n="settings.back">保存并返回</button>
+    </div>
+  </div>
+
+  <!-- 暂停菜单：ESC / 失去鼠标锁定时打开 -->
+  <div id="pause-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="pause-card">
+      <h2 id="pause-title" data-i18n="pause.title">暂停</h2>
+      <div class="pause-actions">
+        <button id="pause-resume" class="primary" type="button" data-i18n="pause.resume">继续</button>
+        <button id="pause-save" type="button" data-i18n="pause.save">保存进度</button>
+        <button id="pause-settings" type="button" data-i18n="pause.settings">设置</button>
+        <button id="pause-menu" type="button" data-i18n="pause.menu">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 移动端：两种模式入口（仅触屏设备显示，用户主动选择，不自动猜测） -->
+  <div id="mobile-entry">
+    <h1>结印之城</h1>
+    <p class="sub">请选择游玩方式</p>
+    <div class="mode-buttons">
+      <button id="mode-stand" type="button">
+        <span class="mb-title">支架桌面模式</span>
+        <span class="mb-desc">手机横放支架 · 键盘 WASD 移动 · 拖动屏幕转头 · 摄像头结印</span>
+      </button>
+      <button id="mode-touch" type="button">
+        <span class="mb-title">纯手持触屏模式</span>
+        <span class="mb-desc">左摇杆移动 · 右拖动转头 · 底部按钮施法 · 摄像头可选</span>
+      </button>
+    </div>
+    <p class="muted">视频不出设备：摄像头画面仅在本地用于手势识别，不会上传。无摄像头可用按钮 / 键鼠模式。</p>
+  </div>
+
+  <div id="lock-hint">点击画面开始（鼠标控制视角）</div>
+
+  <div id="enter-error"></div>
+
+  <div id="codex">
+    <div class="codex-head">图鉴 <span class="tip">C 关闭</span></div>
+    <div id="codex-grid"></div>
+  </div>
+
+  <!-- 触屏输入层（仅移动端显示）：覆盖全屏接收指针；内部为摇杆视觉 + 咒式按钮栏 + 手势开关 -->
+  <div id="touch-layer">
+    <div id="joystick"><div id="joy-knob"></div></div>
+    <div id="spell-bar"></div>
+    <button id="jump-btn" type="button">跳跃</button>
+    <button id="third-btn" type="button">视角</button>
+    <button id="gesture-toggle" type="button">摄像头结印：关</button>
+    <button id="touch-settings" class="settings-open" type="button" data-i18n="menu.settings">设置</button>
+  </div>
+
+  <!-- 新手引导浮层（PC / 支架 / 触屏内容不同；首次出现，可跳过，可由「引导」按钮重开） -->
+  <div id="tutorial"></div>
+
+  <script type="module" src="/src/spellcraft/main.ts"></script>
+</body>
+</html>
