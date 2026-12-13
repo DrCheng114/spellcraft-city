@@ -1,0 +1,8 @@
+node_modules
+dist/
+public/wasm/
+test-results/
+*.log
+.DS_Store
+.screenshots/
+.trae-html-share-packages/
