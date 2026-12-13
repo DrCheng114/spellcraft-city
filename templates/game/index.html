@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>掌心破袭 · palm-breaker</title>
+    <meta name="description" content="黄昏都市，掌心为枪。握拳蓄力、张手发射，击碎漂浮的石块与楼体。一款摄像头手势游戏。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%236fd6ff'/%3E%3C/svg%3E" />
+    <style>
+      /* gesture hint: a hand that opens and closes (fist ↔ open), animated */
+      .charge { width: 150px; height: 110px; margin: 14px auto 0; display: block; }
+      .charge .finger, .charge .thumb { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+      .charge .palm { fill: rgba(255, 233, 207, 0.12); stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
+      .charge .finger { transform-origin: 60px 58px; animation: curl 2.4s ease-in-out infinite; }
+      .charge .f1 { animation-delay: 0s; } .charge .f2 { animation-delay: 0.05s; }
+      .charge .f3 { animation-delay: 0.1s; } .charge .f4 { animation-delay: 0.15s; }
+      .charge .thumb { transform-origin: 40px 58px; animation: curl-thumb 2.4s ease-in-out infinite; }
+      .charge .core { fill: #6fd6ff; animation: core-glow 2.4s ease-in-out infinite; }
+      @keyframes curl { 0%, 20% { transform: rotate(0deg); } 50%, 70% { transform: rotate(68deg); } 100% { transform: rotate(0deg); } }
+      @keyframes curl-thumb { 0%, 20% { transform: rotate(0deg); } 50%, 70% { transform: rotate(-55deg); } 100% { transform: rotate(0deg); } }
+      @keyframes core-glow { 0%, 20% { fill: #6fd6ff; r: 5; } 50%, 70% { fill: #ff923a; r: 9; } 100% { fill: #6fd6ff; r: 5; } }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <video id="cam" playsinline muted></video>
+    <canvas id="preview" class="hidden" width="200" height="150"></canvas>
+
+    <div id="hud" class="hud hidden">
+      <span id="score">0</span>
+      <span id="time"></span>
+    </div>
+
+    <section id="title" class="card hidden">
+      <h1>掌心破袭</h1>
+      <svg class="charge" viewBox="0 0 120 110" aria-hidden="true">
+        <!-- palm -->
+        <path class="palm" d="M44 56 C 42 74, 50 86, 60 86 C 72 86, 80 74, 78 56 L 78 50 L 44 50 Z" />
+        <!-- four fingers, curling at the knuckle (60,58) -->
+        <path class="finger f1" d="M50 52 L 48 30" />
+        <path class="finger f2" d="M58 50 L 58 26" />
+        <path class="finger f3" d="M66 50 L 68 26" />
+        <path class="finger f4" d="M74 52 L 78 32" />
+        <!-- thumb -->
+        <path class="thumb" d="M44 58 L 30 48" />
+        <!-- the charging core in the palm -->
+        <circle class="core" cx="60" cy="62" r="5" />
+      </svg>
+      <p>移动手掌瞄准，<b>握拳</b>蓄力、<b>张手</b>发射。蓄力越久威力越大——超过 1.5 秒可击碎楼体主体。</p>
+      <div class="row">
+        <button id="b-cam">用摄像头玩</button>
+        <button id="b-mouse" class="ghost">用鼠标 / 触摸玩</button>
+      </div>
+      <p id="err" class="err"></p>
+      <p class="small">画面只在你的设备上处理，不会上传。鼠标：按住左键蓄力，松开发射；空格开始，M 静音。</p>
+    </section>
+
+    <section id="results" class="card hidden">
+      <p class="label">得分</p>
+      <p id="r-score" class="big">0</p>
+      <p id="r-line"></p>
+      <p class="small">松开手掌、点击或按空格再来一局。</p>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
